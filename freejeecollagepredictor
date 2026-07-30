@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JoSAA / CSAB 2026 Rank Ladder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#141A2E; --ink-soft:#1D2540; --ink-softer:#262F4D;
+    --paper:#F2EEE1; --gold:#D9A441; --gold-soft:#E8C077;
+    --rust:#C1553A; --rust-soft:#E08469; --sage:#5B8C7B;
+    --text:#F2EFE4; --muted:#9AA1B8; --hair:rgba(242,239,225,0.12);
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0; background:var(--ink); color:var(--text);
+    font-family:'IBM Plex Sans',sans-serif; font-size:15px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 20px 64px;}
+  a{color:var(--gold-soft);}
+
+  .strip{
+    background:var(--ink-soft); border-bottom:1px solid var(--hair);
+    padding:11px 20px; font-family:'IBM Plex Mono',monospace; font-size:11.5px;
+    color:var(--gold-soft); text-align:center; letter-spacing:.01em; line-height:1.5;
+  }
+
+  .hero{padding:36px 0 26px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--muted); margin-bottom:12px;
+  }
+  h1{
+    font-family:'Fraunces',serif; font-weight:600;
+    font-size:clamp(1.6rem,7vw,2.3rem); line-height:1.18; margin:0 0 20px; letter-spacing:-.01em;
+  }
+  h1 em{font-style:italic; color:var(--gold); font-weight:500;}
+
+  .rank-row{
+    display:flex; align-items:center; gap:12px; background:var(--ink-soft);
+    border:1px solid var(--hair); border-radius:var(--radius); padding:14px 18px;
+  }
+  .rank-row label{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--muted);
+    white-space:nowrap;
+  }
+  input#rankInput{
+    flex:1; background:transparent; border:none; color:var(--text);
+    font-family:'IBM Plex Mono',monospace; font-size:1.6rem; font-weight:600;
+    min-width:0; outline:none; font-variant-numeric:tabular-nums;
+  }
+  input#rankInput:focus-visible{outline:2px solid var(--gold); outline-offset:5px; border-radius:4px;}
+  .clear-btn{
+    background:var(--ink-softer); border:1px solid var(--hair); color:var(--muted);
+    font-family:'IBM Plex Mono',monospace; font-size:11px; padding:7px 10px;
+    border-radius:8px; cursor:pointer; white-space:nowrap;
+  }
+  .clear-btn:hover{color:var(--text);}
+  .clear-btn:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+
+  .caption{font-size:12.5px; color:var(--muted); margin-top:12px; line-height:1.6;}
+
+  .tabs{display:flex; gap:8px; margin:30px 0 22px; overflow-x:auto; padding-bottom:6px; -ms-overflow-style:none; scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{
+    font-family:'IBM Plex Mono',monospace; font-size:12.5px; padding:9px 15px;
+    border-radius:999px; border:1px solid var(--hair); background:transparent;
+    color:var(--muted); cursor:pointer; white-space:nowrap; flex-shrink:0;
+  }
+  .tab.active{background:var(--gold); border-color:var(--gold); color:var(--ink); font-weight:600;}
+  .tab:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+
+  .section-label{font-family:'Fraunces',serif; font-size:1.05rem; font-weight:600; margin:0 0 4px;}
+  .section-sub{font-size:12.5px; color:var(--muted); margin-bottom:16px; line-height:1.5;}
+
+  .ladder-card{
+    background:var(--ink-soft); border:1px solid var(--hair); border-radius:var(--radius);
+    padding:22px 18px 22px 58px; position:relative; height:460px; margin-bottom:26px;
+  }
+  .ladder-axis{position:absolute; left:18px; top:22px; bottom:22px; width:1px; background:var(--hair);}
+  .ladder-track{position:relative; height:100%;}
+  .ladder-tick{
+    position:absolute; left:-44px; transform:translateY(-50%);
+    font-family:'IBM Plex Mono',monospace; font-size:9.5px; color:var(--muted);
+    width:38px; text-align:right; opacity:.7;
+  }
+  .ladder-node{
+    position:absolute; left:2px; transform:translateY(-50%);
+    display:flex; align-items:center; gap:0; cursor:pointer; background:none; border:none; padding:2px 0;
+  }
+  .ladder-node-dot{width:9px; height:9px; border-radius:50%; flex-shrink:0; display:block;}
+  .tier-clears .ladder-node-dot{background:var(--sage); box-shadow:0 0 0 4px rgba(91,140,123,.2);}
+  .tier-live .ladder-node-dot{background:var(--gold); box-shadow:0 0 0 4px rgba(217,164,65,.2);}
+  .tier-longshot .ladder-node-dot{background:var(--rust); box-shadow:0 0 0 4px rgba(193,85,58,.15);}
+  .ladder-node:focus-visible{outline:2px solid var(--gold); outline-offset:3px; border-radius:50%;}
+
+  .ladder-user{position:absolute; left:2px; right:0; transform:translateY(-50%); display:flex; align-items:center; z-index:2;}
+  .ladder-user-line{position:absolute; left:0; right:0; height:1px; background-image:linear-gradient(90deg, var(--paper) 0 5px, transparent 5px 11px); background-size:11px 1px; opacity:.55;}
+  .ladder-user-badge{
+    position:relative; background:var(--paper); color:var(--ink); font-family:'IBM Plex Mono',monospace;
+    font-weight:700; font-size:11px; padding:4px 10px; border-radius:999px;
+    box-shadow:0 2px 10px rgba(0,0,0,.35);
+  }
+  .ladder-empty{display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted); font-size:13px; text-align:center; padding:0 20px;}
+
+  .legend{display:flex; gap:16px; flex-wrap:wrap; margin:-8px 0 22px; font-size:11.5px; color:var(--muted);}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .legend i{width:8px; height:8px; border-radius:50%; display:inline-block;}
+
+  .results-list{display:flex; flex-direction:column; gap:10px;}
+  .card{
+    background:var(--ink-soft); border:1px solid var(--hair); border-radius:12px;
+    padding:16px 18px; scroll-margin-top:24px;
+  }
+  .card.flash{border-color:var(--gold);}
+  .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:11px;}
+  .card-name{font-family:'Fraunces',serif; font-weight:600; font-size:1.02rem; line-height:1.3;}
+  .card-tags{display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;}
+  .chip{
+    font-family:'IBM Plex Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.04em;
+    padding:2.5px 7px; border-radius:5px; background:var(--ink-softer); color:var(--muted);
+  }
+  .tier-badge{
+    font-family:'IBM Plex Mono',monospace; font-size:10.5px; font-weight:600;
+    padding:4px 10px; border-radius:999px; white-space:nowrap; flex-shrink:0;
+  }
+  .tier-badge.tier-clears{background:rgba(91,140,123,.18); color:var(--sage);}
+  .tier-badge.tier-live{background:rgba(217,164,65,.18); color:var(--gold-soft);}
+  .tier-badge.tier-longshot{background:rgba(193,85,58,.18); color:var(--rust-soft);}
+
+  .card-ranks{display:flex; align-items:baseline; gap:16px; font-family:'IBM Plex Mono',monospace;}
+  .card-ranks .num{font-size:1.1rem; font-weight:600; font-variant-numeric:tabular-nums;}
+  .card-ranks .lbl{font-size:9.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; display:block; margin-top:1px;}
+  .card-ranks .pair{display:flex; flex-direction:column;}
+  .card-margin{font-size:12px; margin-top:9px; color:var(--muted);}
+  .card-margin.pos{color:var(--sage);}
+  .card-margin.neg{color:var(--rust-soft);}
+  .card-source{font-size:9.5px; color:var(--muted); margin-top:9px; font-family:'IBM Plex Mono',monospace; opacity:.65;}
+
+  .info-note{
+    background:var(--ink-soft); border:1px dashed var(--hair); border-radius:12px;
+    padding:16px 18px; font-size:12.5px; color:var(--muted); line-height:1.65; margin-bottom:14px;
+  }
+
+  footer{margin-top:44px; padding-top:22px; border-top:1px solid var(--hair); font-size:11.5px; color:var(--muted); line-height:1.75;}
+  footer p{margin:0 0 10px;}
+
+  .fade-in{animation:fadeUp .35s ease both;}
+  @keyframes fadeUp{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+  @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+</style>
+</head>
+<body>
+
+<div class="strip">JoSAA 2026 concluded · Round 5 results Jul 16 &nbsp;•&nbsp; <span id="csabStatus">loading CSAB status…</span></div>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow">JoSAA &amp; CSAB 2026 · JEE Main CRL</div>
+    <h1>Where does your rank <em>land</em>?</h1>
+    <div class="rank-row">
+      <label for="rankInput">CRL rank</label>
+      <input id="rankInput" type="number" inputmode="numeric" min="1" max="2000000" value="34036">
+      <button class="clear-btn" id="clearBtn" type="button">reset</button>
+    </div>
+    <div class="caption">Figures are JEE Main CRL, <strong>Open (General)</strong> category, Gender-Neutral seats, Other State (OS) quota unless marked HS. On a reserved-category or Home State rank, swap in that number instead — those cutoffs run noticeably more relaxed.</div>
+  </div>
+
+  <div class="section-label">Pick a branch</div>
+  <div class="section-sub">Ordered to match CSE/AIML → IT → ECE → EE.</div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+
+  <div class="section-label" id="ladderTitle">Nearest options</div>
+  <div class="section-sub" id="ladderSub">Your rank plotted against the closest institutes on file.</div>
+  <div class="ladder-card">
+    <div class="ladder-axis"></div>
+    <div class="ladder-track" id="ladderTrack"></div>
+    <div class="ladder-empty" id="ladderEmpty" hidden></div>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--sage)"></i>Clears now</span>
+    <span><i style="background:var(--gold)"></i>Live chance</span>
+    <span><i style="background:var(--rust)"></i>Long shot</span>
+  </div>
+
+  <div class="section-label" id="listTitle">Full list</div>
+  <div class="section-sub" id="listSub">Best chances first.</div>
+  <div id="infoNote"></div>
+  <div class="results-list" id="resultsList"></div>
+
+  <footer>
+    <p><strong>Where this data is from:</strong> published JoSAA 2026 Round 1 results (Jun 13, 2026), plus 2025 Round 3 figures where noted as reference for the higher-rank band — not the official Round 5 (final) number for every seat. Round 5 closing ranks typically land 8–20% higher (more relaxed) than Round 1 for the same seat as candidates upgrade and vacate. "Live chance" applies a 25% band above the sourced closing rank to reflect that movement — a heuristic, not a promise.</p>
+    <p>IIT seats run on JEE Advanced rank, not JEE Main CRL, so they're left out here. CSAB 2026 Special Rounds (registration Jul 28 – Aug 3) fill seats left vacant after JoSAA across 114 institutes — often at ranks a bit past JoSAA's own final closing figures.</p>
+    <p>Always cross-check the exact figure for your target seat on josaa.nic.in or csab.nic.in before locking choices.</p>
+  </footer>
+</div>
+
+<script>
+const DATA = [
+  {inst:"NIT Tiruchirappalli", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:103, close:1317, src:"2026 · Round 1"},
+  {inst:"NIT Tiruchirappalli", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"HS", open:867, close:4219, src:"2026 · Round 1"},
+  {inst:"NIT Surathkal", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:678, close:1605, src:"2026 · Round 1"},
+  {inst:"NIT Surathkal", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"HS", open:1002, close:3184, src:"2026 · Round 1"},
+  {inst:"NIT Warangal", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:1611, close:2238, src:"2026 · Round 1"},
+  {inst:"NIT Warangal", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"HS", open:1567, close:3426, src:"2026 · Round 1"},
+  {inst:"MNNIT Allahabad", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:1641, close:4879, src:"2026 · Round 1"},
+  {inst:"NIT Rourkela", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:2286, close:3606, src:"2026 · Round 1"},
+  {inst:"NIT Calicut", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:2405, close:5100, src:"2026 · Round 1"},
+  {inst:"MNIT Jaipur", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:2955, close:5255, src:"2026 · Round 1"},
+  {inst:"IIIT Lucknow", type:"IIIT", branch:"cse", program:"CS & AI", quota:"AI", open:4736, close:8700, src:"2026 · Round 1"},
+  {inst:"IIIT Gwalior (ABV)", type:"IIIT", branch:"cse", program:"CSE", quota:"AI", open:5106, close:8073, src:"2026 · Round 1"},
+  {inst:"NIT Durgapur", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:6910, close:10642, src:"2026 · Round 1"},
+  {inst:"NIT Durgapur", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"HS", open:null, close:13934, src:"2026 · Round 1"},
+  {inst:"NIT Silchar", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:8111, close:12260, src:"2026 · Round 1"},
+  {inst:"NIT Goa", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:10279, close:12359, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Raipur", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:8140, close:12566, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Patna", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:10529, close:13629, src:"2025 · Round 3 (ref)"},
+  {inst:"IIIT Jabalpur", type:"IIIT", branch:"cse", program:"CSE", quota:"AI", open:8187, close:13866, src:"2026 · Round 1"},
+  {inst:"IIEST Shibpur", type:"GFTI", branch:"cse", program:"Computer Science & Tech.", quota:"OS", open:9678, close:14595, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Uttarakhand", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:14253, close:16830, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Andhra Pradesh", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:9244, close:17040, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Puducherry", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:8103, close:17596, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Agartala", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:12085, close:20376, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Meghalaya", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:18688, close:22102, src:"2025 · Round 3 (ref)"},
+  {inst:"IIIT Guwahati", type:"IIIT", branch:"cse", program:"CSE", quota:"AI", open:11116, close:22044, src:"2026 · Round 1"},
+  {inst:"NIT Srinagar", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:13212, close:24214, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Sikkim", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:15389, close:25441, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Arunachal Pradesh", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:22752, close:28028, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Manipur", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:23277, close:31384, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Mizoram", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:30040, close:33179, src:"2025 · Round 3 (ref)"},
+  {inst:"NIT Nagaland", type:"NIT", branch:"cse", program:"Computer Science Engg.", quota:"OS", open:32101, close:36109, src:"2025 · Round 3 (ref)"},
+  {inst:"IIIT Allahabad", type:"IIIT", branch:"it", program:"Information Technology", quota:"AI", open:1846, close:9500, src:"2026 · Round 1"},
+  {inst:"IIIT Lucknow", type:"IIIT", branch:"it", program:"Information Technology", quota:"AI", open:7456, close:9998, src:"2026 · Round 1"},
+  {inst:"IIIT Allahabad", type:"IIIT", branch:"ece", program:"Electronics & Comm. Engg.", quota:"AI", open:4599, close:6788, src:"2026 · Round 1"},
+];
+
+const BRANCHES = [
+  {key:"cse", label:"CSE / AIML"},
+  {key:"it", label:"IT"},
+  {key:"ece", label:"ECE"},
+  {key:"ee", label:"EE"},
+];
+
+const SPARSE_NOTES = {
+  ece: "Only one confirmed 2026 figure on file for ECE. Across NITs, ECE typically closes noticeably higher (more relaxed) than CSE at the same institute — often 1.5–2× the CSE closing rank. Worth checking institute-by-institute on josaa.nic.in.",
+  ee: "No confirmed 2026 institute-level closing ranks for EE yet. Across NITs, EE closing ranks typically span roughly 5,000–50,000 CRL (Open category) — often close to, or a little more relaxed than, ECE at the same institute. Check josaa.nic.in / csab.nic.in for exact figures.",
+};
+
+let currentBranch = "cse";
+
+function fmt(n){ return n.toLocaleString('en-IN'); }
+
+function tierFor(rank, close){
+  if (rank <= close) return "clears";
+  if (rank <= close * 1.25) return "live";
+  return "longshot";
+}
+const TIER_LABEL = {clears:"Clears now", live:"Live chance", longshot:"Long shot"};
+const TIER_ORDER = {clears:0, live:1, longshot:2};
+
+function getRank(){
+  const v = parseInt(document.getElementById('rankInput').value, 10);
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+function renderCsabStatus(){
+  const now = new Date();
+  const open = new Date('2026-07-28T00:00:00');
+  const close = new Date('2026-08-03T10:00:00');
+  const day = 86400000;
+  const el = document.getElementById('csabStatus');
+  let msg;
+  if (now < open){
+    const d = Math.ceil((open - now) / day);
+    msg = `CSAB Special Round registration opens in ${d} day${d===1?'':'s'} (Jul 28)`;
+  } else if (now < close){
+    const d = Math.ceil((close - now) / day);
+    msg = `CSAB Special Round registration is open now · closes in ${d} day${d===1?'':'s'}`;
+  } else {
+    msg = `CSAB Special Round registration window has closed · check csab.nic.in`;
+  }
+  el.textContent = msg;
+}
+
+function renderTabs(){
+  const el = document.getElementById('tabs');
+  el.innerHTML = '';
+  BRANCHES.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (b.key === currentBranch ? ' active' : '');
+    btn.textContent = b.label;
+    btn.type = 'button';
+    btn.role = 'tab';
+    btn.setAttribute('aria-selected', b.key === currentBranch);
+    btn.addEventListener('click', () => { currentBranch = b.key; renderAll(); });
+    el.appendChild(btn);
+  });
+}
+
+function renderLadder(rows, rank){
+  const track = document.getElementById('ladderTrack');
+  const empty = document.getElementById('ladderEmpty');
+  track.innerHTML = '';
+
+  if (!rank){
+    empty.hidden = false;
+    empty.textContent = 'Enter a valid rank above to plot it.';
+    return;
+  }
+  if (rows.length === 0){
+    empty.hidden = false;
+    empty.textContent = 'No institute-level figures on file for this branch yet — see the note below.';
+    return;
+  }
+  empty.hidden = true;
+
+  const nearest = [...rows].sort((a,b) => Math.abs(a.close - rank) - Math.abs(b.close - rank)).slice(0, 9);
+  const maxVal = Math.max(rank, ...nearest.map(r => r.close)) * 1.1;
+
+  const pos = v => (v / maxVal) * 100;
+
+  // gridline ticks at nice round numbers
+  const step = maxVal > 30000 ? 10000 : maxVal > 12000 ? 5000 : 2000;
+  for (let t = step; t < maxVal; t += step){
+    const tick = document.createElement('div');
+    tick.className = 'ladder-tick';
+    tick.style.top = pos(t) + '%';
+    tick.textContent = fmt(t);
+    track.appendChild(tick);
+  }
+
+  nearest.forEach((r, i) => {
+    const tier = tierFor(rank, r.close);
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = `ladder-node tier-${tier}`;
+    node.style.top = pos(r.close) + '%';
+    node.setAttribute('aria-label', `${r.inst}, closing rank ${fmt(r.close)}`);
+    node.title = `${r.inst} · closing ${fmt(r.close)}`;
+    node.in
