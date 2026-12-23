@@ -107,7 +107,8 @@
     font-weight:700; font-size:11px; padding:4px 10px; border-radius:999px;
     box-shadow:0 2px 10px rgba(0,0,0,.35);
   }
-  .ladder-empty{display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted); font-size:13px; text-align:center; padding:0 20px;}
+  .ladder-empty[hidden]{display:none;}
+  .ladder-empty{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; height:100%; color:var(--muted); font-size:13px; text-align:center; padding:0 20px 0 58px;}
 
   .legend{display:flex; gap:16px; flex-wrap:wrap; margin:-8px 0 22px; font-size:11.5px; color:var(--muted);}
   .legend span{display:inline-flex; align-items:center; gap:6px;}
@@ -343,4 +344,101 @@ function renderLadder(rows, rank){
     node.style.top = pos(r.close) + '%';
     node.setAttribute('aria-label', `${r.inst}, closing rank ${fmt(r.close)}`);
     node.title = `${r.inst} · closing ${fmt(r.close)}`;
-    node.in
+    node.innerHTML = '<span class="ladder-node-dot"></span>';
+    node.addEventListener('click', () => flashCard(r));
+    track.appendChild(node);
+  });
+
+  const you = document.createElement('div');
+  you.className = 'ladder-user';
+  you.style.top = pos(rank) + '%';
+  you.style.pointerEvents = 'none';
+  you.innerHTML = `<span class="ladder-user-line"></span><span class="ladder-user-badge" style="margin-left:auto">You · ${fmt(rank)}</span>`;
+  track.appendChild(you);
+}
+
+const cardId = r => `card-${DATA.indexOf(r)}`;
+
+function flashCard(r){
+  const card = document.getElementById(cardId(r));
+  if (!card) return;
+  card.scrollIntoView({behavior:'smooth', block:'start'});
+  card.classList.add('flash');
+  setTimeout(() => card.classList.remove('flash'), 1400);
+}
+
+// Clears first (most competitive on top), then live and long shot (nearest to your rank on top).
+function sortRows(rows, rank){
+  return [...rows].sort((a,b) => {
+    if (!rank) return a.close - b.close;
+    const ta = tierFor(rank, a.close), tb = tierFor(rank, b.close);
+    if (ta !== tb) return TIER_ORDER[ta] - TIER_ORDER[tb];
+    return ta === 'clears' ? a.close - b.close : b.close - a.close;
+  });
+}
+
+function renderList(rows, rank){
+  const el = document.getElementById('resultsList');
+  el.innerHTML = '';
+  sortRows(rows, rank).forEach(r => {
+    const tier = rank ? tierFor(rank, r.close) : null;
+    const card = document.createElement('div');
+    card.className = 'card fade-in';
+    card.id = cardId(r);
+    let margin = '';
+    if (rank){
+      const diff = r.close - rank;
+      const text = diff === 0 ? 'Exactly at the closing rank'
+        : diff > 0 ? `${fmt(diff)} ranks inside the closing rank`
+        : `${fmt(-diff)} ranks past the closing rank`;
+      margin = `<div class="card-margin ${diff >= 0 ? 'pos' : 'neg'}">${text}</div>`;
+    }
+    card.innerHTML = `
+      <div class="card-top">
+        <div>
+          <div class="card-name">${r.inst}</div>
+          <div class="card-tags">
+            <span class="chip">${r.type}</span>
+            <span class="chip">${r.quota}</span>
+            <span class="chip">${r.program}</span>
+          </div>
+        </div>
+        ${tier ? `<span class="tier-badge tier-${tier}">${TIER_LABEL[tier]}</span>` : ''}
+      </div>
+      <div class="card-ranks">
+        <div class="pair"><span class="num">${r.open == null ? '—' : fmt(r.open)}</span><span class="lbl">Opening</span></div>
+        <div class="pair"><span class="num">${fmt(r.close)}</span><span class="lbl">Closing</span></div>
+      </div>
+      ${margin}
+      <div class="card-source">${r.src}</div>`;
+    el.appendChild(card);
+  });
+}
+
+function renderInfoNote(){
+  const el = document.getElementById('infoNote');
+  const note = SPARSE_NOTES[currentBranch];
+  el.innerHTML = note ? `<div class="info-note">${note}</div>` : '';
+}
+
+function renderAll(){
+  const rank = getRank();
+  const rows = DATA.filter(r => r.branch === currentBranch);
+  renderTabs();
+  renderLadder(rows, rank);
+  renderInfoNote();
+  renderList(rows, rank);
+}
+
+const rankInput = document.getElementById('rankInput');
+rankInput.addEventListener('input', renderAll);
+document.getElementById('clearBtn').addEventListener('click', () => {
+  rankInput.value = rankInput.defaultValue;
+  renderAll();
+});
+
+renderCsabStatus();
+renderAll();
+</script>
+</body>
+</html>
