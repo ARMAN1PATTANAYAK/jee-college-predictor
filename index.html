@@ -64,6 +64,9 @@
   .clear-btn:hover{color:var(--text);}
   .clear-btn:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
 
+  .state-row{margin-top:10px;}
+  select#homeState{flex:1; min-width:0; background:var(--ink-softer); color:var(--text); border:1px solid var(--hair); border-radius:8px; padding:7px 10px; font:inherit;}
+  .ladder-node-label{position:absolute; left:18px; font-size:11px; color:var(--text); white-space:nowrap;}
   .caption{font-size:12.5px; color:var(--muted); margin-top:12px; line-height:1.6;}
 
   .tabs{display:flex; gap:8px; margin:30px 0 22px; overflow-x:auto; padding-bottom:6px; -ms-overflow-style:none; scrollbar-width:none;}
@@ -170,7 +173,17 @@
       <input id="rankInput" type="number" inputmode="numeric" min="1" max="2000000" value="34036">
       <button class="clear-btn" id="clearBtn" type="button">reset</button>
     </div>
-    <div class="caption">Figures are JEE Main CRL, <strong>Open (General)</strong> category, Gender-Neutral seats, Other State (OS) quota unless marked HS. On a reserved-category or Home State rank, swap in that number instead — those cutoffs run noticeably more relaxed.</div>
+    <div class="rank-row state-row">
+      <label for="homeState">Home state</label>
+      <select id="homeState">
+        <option selected>West Bengal</option>
+        <option>Tamil Nadu</option>
+        <option>Karnataka</option>
+        <option>Telangana</option>
+        <option value="">Other</option>
+      </select>
+    </div>
+    <div class="caption">Figures are JEE Main CRL, <strong>Open (General)</strong> category, Gender-Neutral seats, NITs and IIEST show your Home State (HS) or Other State (OS) quota based on the state picked above. On a reserved-category or Home State rank, swap in that number instead — those cutoffs run noticeably more relaxed.</div>
   </div>
 
   <div class="section-label">Pick a branch</div>
@@ -254,6 +267,19 @@ const SPARSE_NOTES = {
 };
 
 let currentBranch = "cse";
+
+// States of the institutes on file that split seats into HS and OS quotas.
+const INST_STATE = {
+  "NIT Tiruchirappalli":"Tamil Nadu", "NIT Surathkal":"Karnataka", "NIT Warangal":"Telangana",
+  "NIT Durgapur":"West Bengal", "IIEST Shibpur":"West Bengal",
+};
+
+// HS rows apply only to that state's students, who in turn can't use its OS rows.
+function eligible(r){
+  if (r.quota === 'AI') return true;
+  const home = INST_STATE[r.inst] === document.getElementById('homeState').value;
+  return r.quota === 'HS' ? home : !home;
+}
 
 function fmt(n){ return n.toLocaleString('en-IN'); }
 
@@ -344,10 +370,20 @@ function renderLadder(rows, rank){
     node.style.top = pos(r.close) + '%';
     node.setAttribute('aria-label', `${r.inst}, closing rank ${fmt(r.close)}`);
     node.title = `${r.inst} · closing ${fmt(r.close)}`;
-    node.innerHTML = '<span class="ladder-node-dot"></span>';
+    node.innerHTML = `<span class="ladder-node-dot"></span><span class="ladder-node-label">${r.inst}</span>`;
     node.addEventListener('click', () => flashCard(r));
     track.appendChild(node);
   });
+
+  // nudge names apart where dots sit close together
+  let lastY = -Infinity;
+  [...track.querySelectorAll('.ladder-node')]
+    .sort((a,b) => parseFloat(a.style.top) - parseFloat(b.style.top))
+    .forEach(node => {
+      const y = parseFloat(node.style.top) / 100 * track.clientHeight;
+      lastY = Math.max(y, lastY + 14);
+      node.querySelector('.ladder-node-label').style.transform = `translateY(${lastY - y}px)`;
+    });
 
   const you = document.createElement('div');
   you.className = 'ladder-user';
@@ -423,7 +459,7 @@ function renderInfoNote(){
 
 function renderAll(){
   const rank = getRank();
-  const rows = DATA.filter(r => r.branch === currentBranch);
+  const rows = DATA.filter(r => r.branch === currentBranch && eligible(r));
   renderTabs();
   renderLadder(rows, rank);
   renderInfoNote();
@@ -432,6 +468,7 @@ function renderAll(){
 
 const rankInput = document.getElementById('rankInput');
 rankInput.addEventListener('input', renderAll);
+document.getElementById('homeState').addEventListener('change', renderAll);
 document.getElementById('clearBtn').addEventListener('click', () => {
   rankInput.value = rankInput.defaultValue;
   renderAll();
